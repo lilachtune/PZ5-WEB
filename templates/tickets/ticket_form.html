@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_create %}Новая заявка{% else %}Редактирование заявки #{{ ticket.id }}{% endif %}{% endblock %}
+{% block content %}
+
+<h1 class="mb-3">{% if is_create %}Новая заявка{% else %}Редактирование заявки #{{ ticket.id }}{% endif %}</h1>
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+
+  <div class="mb-3">
+    <label class="form-label">Заголовок</label>
+    {{ form.title }}
+    {{ form.title.errors }}
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Описание</label>
+    {{ form.description }}
+    {{ form.description.errors }}
+  </div>
+
+  <div class="row">
+    <div class="col-md-6 mb-3">
+      <label class="form-label">Сервис</label>
+      {{ form.service }}
+      {{ form.service.errors }}
+    </div>
+    <div class="col-md-6 mb-3">
+      <label class="form-label">Приоритет</label>
+      {{ form.priority }}
+      {{ form.priority.errors }}
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Файл (необязательно)</label>
+    {{ form.attachment }}
+    {{ form.attachment.errors }}
+  </div>
+
+  <button type="submit" class="btn btn-primary">{% if is_create %}Создать{% else %}Сохранить{% endif %}</button>
+  {% if not is_create %}
+    <a href="{% url 'ticket_detail' ticket.id %}" class="btn btn-outline-secondary">Отмена</a>
+  {% endif %}
+</form>
+
+{% if not is_create %}
+<p class="text-muted mt-3">
+  Редактирование заявки доступно автору только в статусе «Новая» в течение
+  {{ ticket.EDIT_WINDOW_MINUTES }} минут с момента создания, либо администратору — без ограничений.
+</p>
+{% endif %}
+
+{% endblock %}

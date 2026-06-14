@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Удаление заявки #{{ ticket.id }}{% endblock %}
+{% block content %}
+
+<h1 class="mb-3">Удалить заявку #{{ ticket.id }}?</h1>
+<p>«{{ ticket.title }}»</p>
+
+<form method="post">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-danger">Удалить</button>
+  <a href="{% url 'ticket_detail' ticket.id %}" class="btn btn-outline-secondary">Отмена</a>
+</form>
+
+<p class="text-muted mt-3">
+  Удаление заявок — "опасная" операция: для не-администраторов она доступна только
+  в рабочее время. Администраторам ограничение не действует.
+</p>
+
+{% endblock %}

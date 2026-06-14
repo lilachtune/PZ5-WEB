@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% block title %}Заявка #{{ ticket.id }}{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <h1>Заявка #{{ ticket.id }}: {{ ticket.title }}</h1>
+  <div>
+    {% if can_edit %}
+      <a href="{% url 'ticket_edit' ticket.id %}" class="btn btn-outline-primary">Редактировать</a>
+    {% endif %}
+    {% if can_delete %}
+      <a href="{% url 'ticket_delete' ticket.id %}" class="btn btn-outline-danger">Удалить</a>
+    {% endif %}
+  </div>
+</div>
+
+<table class="table table-bordered w-auto">
+  <tr><th>Сервис</th><td>{{ ticket.get_service_display }}</td></tr>
+  <tr><th>Приоритет</th><td>{{ ticket.get_priority_display }}</td></tr>
+  <tr><th>Статус</th><td>{{ ticket.get_status_display }}</td></tr>
+  <tr><th>Автор</th><td>{{ ticket.created_by.username }}</td></tr>
+  <tr><th>Исполнитель</th><td>{{ ticket.assigned_to.username|default:"не назначен" }}</td></tr>
+  <tr><th>Создана</th><td>{{ ticket.created_at|date:"d.m.Y H:i:s" }}</td></tr>
+  <tr><th>Изменена</th><td>{{ ticket.updated_at|date:"d.m.Y H:i:s" }}</td></tr>
+  {% if ticket.attachment %}
+  <tr><th>Файл</th><td><a href="{{ ticket.attachment.url }}" target="_blank">Скачать</a></td></tr>
+  {% endif %}
+</table>
+
+<h4>Описание</h4>
+<p style="white-space: pre-wrap;">{{ ticket.description }}</p>
+
+{% if available_statuses %}
+<div class="card mb-3">
+  <div class="card-body">
+    <h5 class="card-title">Сменить статус</h5>
+    <form method="post" action="{% url 'ticket_change_status' ticket.id %}" class="row g-2 align-items-end">
+      {% csrf_token %}
+      <div class="col-auto">
+        <select name="status" class="form-select">
+          {% for value, label in status_form.fields.status.choices %}
+            {% if value in available_statuses %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% endif %}
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Применить</button>
+      </div>
+    </form>
+    {% if not is_moderator %}
+      <div class="form-text">Доступна только отмена собственной новой заявки.</div>
+    {% else %}
+      <div class="form-text">Перевод в статус «Закрыта»/«Отклонена» вне рабочего времени доступен только администратору.</div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if is_moderator %}
+<div class="card mb-3">
+  <div class="card-body">
+    <h5 class="card-title">Назначить исполнителя</h5>
+    <form method="post" action="{% url 'ticket_assign' ticket.id %}" class="row g-2 align-items-end">
+      {% csrf_token %}
+      <div class="col-auto">
+        {{ assign_form.assigned_to }}
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Назначить</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<h4>История изменений</h4>
+<table class="table table-sm">
+  <thead><tr><th>Когда</th><th>Кто</th><th>Поле</th><th>Было</th><th>Стало</th></tr></thead>
+  <tbody>
+    {% for h in history %}
+    <tr>
+      <td>{{ h.changed_at|date:"d.m.Y H:i" }}</td>
+      <td>{{ h.changed_by.username|default:"—" }}</td>
+      <td>{{ h.field_name }}</td>
+      <td>{{ h.old_value|default:"—" }}</td>
+      <td>{{ h.new_value|default:"—" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="text-muted">История пуста.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h4>Комментарии</h4>
+{% for comment in comments %}
+<div class="card mb-2">
+  <div class="card-body py-2">
+    <div class="d-flex justify-content-between">
+      <strong>{{ comment.author.username }}</strong>
+      <small class="text-muted">{{ comment.created_at|date:"d.m.Y H:i" }}</small>
+    </div>
+    <p class="mb-1" style="white-space: pre-wrap;">{{ comment.text }}</p>
+    {% if user.profile.is_admin or comment.author_id == user.id %}
+    <form method="post" action="{% url 'comment_delete' ticket.id comment.id %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% empty %}
+<p class="text-muted">Комментариев нет.</p>
+{% endfor %}
+
+<form method="post" class="mt-3">
+  {% csrf_token %}
+  {{ comment_form.text }}
+  <button type="submit" name="add_comment" class="btn btn-primary mt-2">Добавить комментарий</button>
+</form>
+
+{% endblock %}

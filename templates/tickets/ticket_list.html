@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Заявки{% endblock %}
+{% block content %}
+<h1 class="mb-3">Заявки</h1>
+
+<form method="get" class="row g-2 mb-3 align-items-end">
+  <div class="col-auto">
+    <label class="form-label">Статус</label>
+    <select name="status" class="form-select">
+      <option value="">— все —</option>
+      {% for value, label in status_choices %}
+        <option value="{{ value }}" {% if current_filters.status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <label class="form-label">Сервис</label>
+    <select name="service" class="form-select">
+      <option value="">— все —</option>
+      {% for value, label in service_choices %}
+        <option value="{{ value }}" {% if current_filters.service == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <label class="form-label">Приоритет</label>
+    <select name="priority" class="form-select">
+      <option value="">— все —</option>
+      {% for value, label in priority_choices %}
+        <option value="{{ value }}" {% if current_filters.priority == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% if user.profile.is_moderator %}
+  <div class="col-auto form-check mb-2">
+    <input class="form-check-input" type="checkbox" name="mine" value="1" id="mineCheck"
+           {% if current_filters.mine %}checked{% endif %}>
+    <label class="form-check-label" for="mineCheck">Только мои заявки</label>
+  </div>
+  {% endif %}
+  <div class="col-auto">
+    <button class="btn btn-primary" type="submit">Фильтровать</button>
+    <a href="{% url 'ticket_list' %}" class="btn btn-outline-secondary">Сбросить</a>
+  </div>
+</form>
+
+<table class="table table-striped align-middle">
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Заголовок</th>
+      <th>Сервис</th>
+      <th>Приоритет</th>
+      <th>Статус</th>
+      <th>Автор</th>
+      <th>Исполнитель</th>
+      <th>Создана</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for ticket in page_obj %}
+    <tr>
+      <td>{{ ticket.id }}</td>
+      <td><a href="{% url 'ticket_detail' ticket.id %}">{{ ticket.title }}</a></td>
+      <td>{{ ticket.get_service_display }}</td>
+      <td>{{ ticket.get_priority_display }}</td>
+      <td>{{ ticket.get_status_display }}</td>
+      <td>{{ ticket.created_by.username }}</td>
+      <td>{{ ticket.assigned_to.username|default:"—" }}</td>
+      <td>{{ ticket.created_at|date:"d.m.Y H:i" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="8" class="text-center text-muted">Заявок не найдено.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if page_obj.has_other_pages %}
+<nav>
+  <ul class="pagination">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?{{ extra_query.urlencode }}&page={{ page_obj.previous_page_number }}">«</a></li>
+    {% endif %}
+    <li class="page-item disabled"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?{{ extra_query.urlencode }}&page={{ page_obj.next_page_number }}">»</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Корпоративный портал заявок{% endblock %}</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+  <div class="container">
+    <a class="navbar-brand" href="{% url 'ticket_list' %}">Портал заявок</a>
+    {% if user.is_authenticated %}
+    <div class="navbar-nav me-auto">
+      <a class="nav-link" href="{% url 'ticket_list' %}">Заявки</a>
+      <a class="nav-link" href="{% url 'ticket_create' %}">Новая заявка</a>
+      {% if user.profile.is_moderator %}
+        <a class="nav-link" href="{% url 'moderator_panel' %}">Панель модератора</a>
+      {% endif %}
+      {% if user.profile.is_admin %}
+        <a class="nav-link" href="/admin/tickets/auditlog/" target="_blank">Журнал аудита</a>
+      {% endif %}
+      <a class="nav-link" href="/api/" target="_blank">REST API</a>
+    </div>
+    <div class="navbar-nav">
+      <span class="nav-link text-light">
+        {{ user.username }} &mdash; <span class="badge bg-secondary">{{ user.profile.get_role_display }}</span>
+      </span>
+      <form method="post" action="{% url 'logout' %}" class="d-inline">
+        {% csrf_token %}
+        <button class="btn btn-link nav-link" type="submit">Выход</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</nav>
+
+<div class="container">
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+  {% endfor %}
+
+  {% block content %}{% endblock %}
+</div>
+</body>
+</html>

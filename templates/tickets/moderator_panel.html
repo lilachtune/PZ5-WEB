@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Панель модератора{% endblock %}
+{% block content %}
+
+<h1 class="mb-4">Панель модератора</h1>
+
+<h4>Нераспределённые заявки</h4>
+<table class="table table-striped align-middle">
+  <thead>
+    <tr><th>#</th><th>Заголовок</th><th>Сервис</th><th>Приоритет</th><th>Статус</th><th>Автор</th><th>Действия</th></tr>
+  </thead>
+  <tbody>
+    {% for ticket in unassigned %}
+    <tr>
+      <td>{{ ticket.id }}</td>
+      <td><a href="{% url 'ticket_detail' ticket.id %}">{{ ticket.title }}</a></td>
+      <td>{{ ticket.get_service_display }}</td>
+      <td>{{ ticket.get_priority_display }}</td>
+      <td>{{ ticket.get_status_display }}</td>
+      <td>{{ ticket.created_by.username }}</td>
+      <td>
+        <form method="post" action="{% url 'ticket_assign' ticket.id %}" class="d-flex gap-2">
+          {% csrf_token %}
+          <select name="assigned_to" class="form-select form-select-sm">
+            <option value="">— взять в работу —</option>
+            {% for m in moderators %}
+              <option value="{{ m.id }}">{{ m.username }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-sm btn-primary">Назначить</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="text-muted text-center">Нет нераспределённых заявок.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h4 class="mt-4">Назначенные мне</h4>
+<table class="table table-striped align-middle">
+  <thead>
+    <tr><th>#</th><th>Заголовок</th><th>Сервис</th><th>Приоритет</th><th>Статус</th><th>Автор</th><th>Сменить статус</th></tr>
+  </thead>
+  <tbody>
+    {% for ticket in mine %}
+    <tr>
+      <td>{{ ticket.id }}</td>
+      <td><a href="{% url 'ticket_detail' ticket.id %}">{{ ticket.title }}</a></td>
+      <td>{{ ticket.get_service_display }}</td>
+      <td>{{ ticket.get_priority_display }}</td>
+      <td>{{ ticket.get_status_display }}</td>
+      <td>{{ ticket.created_by.username }}</td>
+      <td>
+        <form method="post" action="{% url 'ticket_change_status' ticket.id %}" class="d-flex gap-2">
+          {% csrf_token %}
+          <select name="status" class="form-select form-select-sm">
+            {% for value, label in status_form.fields.status.choices %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-sm btn-primary">ОК</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="text-muted text-center">У вас нет назначенных заявок.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}Доступ запрещён{% endblock %}
+{% block content %}
+<h1>403 — Доступ запрещён</h1>
+<p>{{ exception|default:"У вас нет прав для выполнения этого действия." }}</p>
+<a href="{% url 'ticket_list' %}" class="btn btn-primary">На главную</a>
+{% endblock %}
